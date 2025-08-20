@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Feliz Aniversario</title>
+  <!-- Fuentes elegantes -->
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;500&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      overflow: hidden;
+    }
+    h1, h2, h3 {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+      color: #fff;
+      margin: 0;
+      padding: 0;
+      text-shadow: 0 0 10px rgba(255,255,255,0.6);
+      z-index: 10;
+    }
+    h1 {
+      top: 20px;
+      font-family: 'Great Vibes', cursive;
+      font-size: 3em;
+      font-weight: normal;
+    }
+    h2 {
+      top: 70px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.8em;
+      font-weight: 300;
+      letter-spacing: 1px;
+    }
+    h3 {
+      bottom: 30px;
+      font-family: 'Great Vibes', cursive;
+      font-size: 2em;
+      font-weight: normal;
+      font-style: italic;
+    }
+    canvas {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    /* 🎶 Botón de música */
+    #music-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      border: 3px solid white;
+      background: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+      box-shadow: 0 0 15px rgba(255,255,255,0.7);
+      transition: transform 0.2s;
+    }
+    #music-btn:hover {
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+    #music-btn svg {
+      width: 30px;
+      height: 30px;
+      fill: black;
+    }
+  </style>
+</head>
+<body>
+  <h1>Feliz Aniversario #1</h1>
+  <h2>Rata...te amo ♡</h2>
+  <h3>Un año de lucha, aún no sabemos que nos prepara la vida, pero espero podamos sobrellevarlo juntos...</h3>
+  <canvas id="canvas"></canvas>
+
+  <!-- 🎶 Botón música -->
+  <div id="music-btn">
+    <!-- Ícono de nota musical -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512">
+      <path d="M369.9 1.1C378.3 5.3 384 14.1 384 23.1V384c0 53-43 96-96 96s-96-43-96-96s43-96 
+      96-96c11.1 0 21.8 1.9 31.7 5.4L320 125.4 160 171.1V384c0 53-43 96-96 96S-32 437-32 384s43-96 
+      96-96c11.1 0 21.8 1.9 31.7 5.4L96 125.4 352 48c6.7-2 13.9-1.2 17.9 3.1z"/>
+    </svg>
+  </div>
+
+  <!-- 🎵 Tu canción (puedes cambiar el src por el mp3 que quieras) -->
+   <audio id="bg-music" src="musica.mp3"></audio>
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const fireworks = [];
+    const particles = [];
+
+    let startTime = Date.now(); // tiempo inicial
+
+    class Firework {
+      constructor(x, y, targetY, color, shape="circle") {
+        this.x = x;
+        this.y = y;
+        this.targetY = targetY;
+        this.color = color;
+        this.speed = 7; 
+        this.angle = -Math.PI / 2;
+        this.shape = shape;
+        this.exploded = false;
+      }
+      update() {
+        this.y += this.speed * Math.sin(this.angle);
+        if (this.y <= this.targetY && !this.exploded) {
+          this.explode();
+          this.exploded = true;
+          return true;
+        }
+        return false;
+      }
+      explode() {
+        const count = this.shape === "heart" ? 150 : 180;
+        if (this.shape === "heart") {
+          for (let i = 0; i < count; i++) {
+            const t = (i / count) * (Math.PI * 2);
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+            particles.push(new Particle(this.x, this.y, this.color, x, y, true));
+          }
+        } else {
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2) * (i / count);
+            const speed = Math.random() * 7 + 4;
+            particles.push(new Particle(this.x, this.y, this.color, Math.cos(angle) * speed, Math.sin(angle) * speed));
+          }
+        }
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+      }
+    }
+
+    class Particle {
+      constructor(x, y, color, vx=0, vy=0, shaped=false) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.size = Math.random() * 2 + 1;
+        this.alpha = 1;
+        this.decay = Math.random() * 0.02 + 0.01;
+        this.friction = 0.96;
+        this.gravity = 0.04;
+
+        if (shaped) {
+          this.vx = vx * 2;
+          this.vy = vy * 2;
+        } else {
+          this.vx = vx;
+          this.vy = vy;
+        }
+      }
+      update() {
+        this.vx *= this.friction;
+        this.vy *= this.friction;
+        this.vy += this.gravity;
+
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+      }
+      draw() {
+        ctx.globalAlpha = this.alpha;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = this.color; // efecto neón
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    function animate() {
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = fireworks.length - 1; i >= 0; i--) {
+        fireworks[i].draw();
+        if (fireworks[i].update()) {
+          fireworks.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].draw();
+        particles[i].update();
+        if (particles[i].alpha <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    setInterval(() => {
+      const elapsed = (Date.now() - startTime) / 1000; // segundos transcurridos
+      const x = Math.random() * canvas.width;
+      const y = canvas.height;
+      const targetY = Math.random() * (canvas.height / 2);
+
+      // colores neón (paleta más intensa)
+  
+const neonColors = ["#ff4da6", "#ff1a66", "#ff3333", "#ff6666", "#cc00ff", "#8000ff", "#ffffff"];
+      const color = neonColors[Math.floor(Math.random() * neonColors.length)];
+
+      // primeros 2 segundos → solo normales
+      let shape = "circle";
+      if (elapsed > 1) {
+        shape = Math.random() < 0.3 ? "heart" : "circle"; 
+      }
+
+      fireworks.push(new Firework(x, y, targetY, color, shape));
+    }, 600); 
+
+    animate();
+
+    window.addEventListener("resize", () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+    // 🎶 Control de música
+    const musicBtn = document.getElementById("music-btn");
+    const bgMusic = document.getElementById("bg-music");
+    let isPlaying = false;
+
+    musicBtn.addEventListener("click", () => {
+      if (!isPlaying) {
+        bgMusic.play();
+        isPlaying = true;
+      } else {
+        bgMusic.pause();
+        isPlaying = false;
+      }
+    });
+  </script>
+</body>
+</html>
